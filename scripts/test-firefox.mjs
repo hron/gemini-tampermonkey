@@ -896,7 +896,7 @@ async function verifyScenario(context, url, label) {
   assert.equal(afterSearchEnter.dialogOpen, false, `${label}: Enter activates option and closes dialog`);
   assert.equal(afterSearchEnter.lastOpenedChatHref, '/app/chat-3', `${label}: Enter opened the highlighted chat`);
 
-  // Re-open with Ctrl+K, verify Ctrl+B is ignored inside modal dialog, and close with Escape.
+  // Re-open with Ctrl+K, verify Ctrl+B and Ctrl+M are ignored inside modal dialog, and close with Escape.
   // With Vimium installed and focus in the search <input>, the 1st Escape exits
   // Vimium Insert mode (blurring the input) and the 2nd Escape closes the dialog.
   await pressCtrl('k', 150);
@@ -908,6 +908,13 @@ async function verifyScenario(context, url, label) {
   })`);
   assert.equal(sidebarWhileDialogOpen.expanded, 'true', `${label}: Ctrl+B inside search dialog must not toggle sidebar`);
   assert.equal(sidebarWhileDialogOpen.toggleCount, 0, `${label}: Ctrl+B inside search dialog must not click toggle button`);
+  await pressCtrl('m', 150);
+  const dictationWhileDialogOpen = await evalJson(`({
+    pressed: document.getElementById('dictation-mic-button')?.getAttribute('aria-pressed') || null,
+    toggleCount: window.__dictationToggleCount || 0,
+  })`);
+  assert.equal(dictationWhileDialogOpen.pressed, 'false', `${label}: Ctrl+M inside search dialog must not start dictation`);
+  assert.equal(dictationWhileDialogOpen.toggleCount, 0, `${label}: Ctrl+M inside search dialog must not click dictation button`);
   await press('\uE00C', false, 150);
   if ((await getSearchState()).dialogOpen) {
     await press('\uE00C', false, 150);
@@ -959,6 +966,44 @@ async function verifyScenario(context, url, label) {
   assert.notEqual(afterBodyCtrlB.activeAria, 'Enter a prompt for Gemini', `${label}: Ctrl+B does not steal focus to input`);
   await pressCtrl('b', 150);
   assert.equal((await getSidebarState()).expanded, 'true', `${label}: Ctrl+B restores sidebar open`);
+
+  // --- Ctrl+M Dictation E2E ---
+  const getDictationState = () =>
+    evalJson(`(() => {
+      const btn = document.getElementById('dictation-mic-button');
+      return {
+        pressed: btn ? btn.getAttribute('aria-pressed') : null,
+        toggleCount: window.__dictationToggleCount || 0,
+        activeAria: document.activeElement?.getAttribute?.('aria-label') || null,
+      };
+    })()`);
+
+  // Focus prompt input and start/stop dictation without stealing focus
+  await evalJson(`(() => {
+    document.querySelector('.ql-editor[contenteditable="true"]')?.focus();
+    return true;
+  })()`);
+  await pressCtrl('m', 150);
+  const afterCtrlMStart = await getDictationState();
+  assert.equal(afterCtrlMStart.pressed, 'true', `${label}: Ctrl+M starts dictation`);
+  assert.equal(afterCtrlMStart.toggleCount, 1, `${label}: dictation button clicked once`);
+  assert.equal(afterCtrlMStart.activeAria, 'Enter a prompt for Gemini', `${label}: Ctrl+M keeps focus in prompt input`);
+
+  await pressCtrl('m', 150);
+  const afterCtrlMStop = await getDictationState();
+  assert.equal(afterCtrlMStop.pressed, 'false', `${label}: second Ctrl+M stops dictation`);
+  assert.equal(afterCtrlMStop.toggleCount, 2, `${label}: dictation button clicked twice`);
+  assert.equal(afterCtrlMStop.activeAria, 'Enter a prompt for Gemini', `${label}: second Ctrl+M keeps focus in prompt input`);
+
+  // Also works when focus is outside the prompt input (e.g. body)
+  await evalJson(`(() => { document.activeElement?.blur?.(); return true; })()`);
+  await pressCtrl('m', 150);
+  const afterBodyCtrlM = await getDictationState();
+  assert.equal(afterBodyCtrlM.pressed, 'true', `${label}: Ctrl+M starts dictation when body is focused`);
+  assert.equal(afterBodyCtrlM.toggleCount, 3, `${label}: dictation button clicked 3rd time`);
+  assert.notEqual(afterBodyCtrlM.activeAria, 'Enter a prompt for Gemini', `${label}: Ctrl+M does not steal focus to input`);
+  await pressCtrl('m', 150);
+  assert.equal((await getDictationState()).pressed, 'false', `${label}: Ctrl+M stops dictation cleanly`);
 
   // --- Real Vimium Extension Inline Citation Chips E2E ---
   const getCitationState = () =>

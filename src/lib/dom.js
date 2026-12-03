@@ -16,6 +16,117 @@ export const CHAT_SCROLLER_SELECTORS = [
 export const LEADING_ACTION_BUTTON_SELECTOR =
   '.leading-actions-wrapper button:not([disabled]), button[aria-label="Upload & tools"]:not([disabled])';
 
+export const OVERLAY_CONTAINER_SELECTOR =
+  '[role="dialog"], [role="menu"], [role="listbox"], [aria-modal="true"], .cdk-overlay-container';
+
+export function isNodeInOverlay(node) {
+  if (!node) return false;
+  const el = typeof node.closest === 'function' ? node : node.parentElement;
+  if (!el || typeof el.closest !== 'function') return false;
+  return Boolean(el.closest(OVERLAY_CONTAINER_SELECTOR));
+}
+
+export function isElementDisabled(el) {
+  if (!el) return true;
+  if (el.disabled === true) return true;
+  if (typeof el.getAttribute === 'function') {
+    if (el.getAttribute('disabled') !== null) return true;
+    if (el.getAttribute('aria-disabled') === 'true') return true;
+  }
+  return false;
+}
+
+export function isElementHidden(el) {
+  let cur = el;
+  while (cur) {
+    if (cur.hidden === true || cur.inert === true) return true;
+    if (typeof cur.getAttribute === 'function') {
+      if (cur.getAttribute('hidden') !== null) return true;
+      if (cur.getAttribute('inert') !== null) return true;
+      if (cur.getAttribute('aria-hidden') === 'true') return true;
+    }
+    const view = cur.ownerDocument?.defaultView;
+    if (view && typeof view.getComputedStyle === 'function') {
+      try {
+        const style = view.getComputedStyle(cur);
+        if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+          return true;
+        }
+      } catch {
+        // Ignore computed style errors on detached/mocked nodes
+      }
+    }
+    cur = cur.parentElement;
+  }
+
+  if (typeof el.getBoundingClientRect === 'function') {
+    try {
+      const rect = el.getBoundingClientRect();
+      if (rect && (rect.width <= 0 || rect.height <= 0)) {
+        return true;
+      }
+      const view = el.ownerDocument?.defaultView;
+      if (
+        rect &&
+        view &&
+        typeof view.innerWidth === 'number' &&
+        view.innerWidth > 0 &&
+        (rect.right <= 0 || rect.left >= view.innerWidth)
+      ) {
+        return true;
+      }
+    } catch {
+      // Ignore rect errors on mocked nodes
+    }
+  }
+
+  return false;
+}
+
+export function findVisibleClickableButton(selectors, doc = document) {
+  if (!doc) return null;
+
+  for (const selector of selectors) {
+    let candidates = [];
+    if (typeof doc.querySelectorAll === 'function') {
+      candidates = Array.from(doc.querySelectorAll(selector));
+    } else if (typeof doc.querySelector === 'function') {
+      const found = doc.querySelector(selector);
+      if (found) candidates = [found];
+    }
+
+    for (const el of candidates) {
+      if (!el || typeof el.click !== 'function') continue;
+      if (isElementDisabled(el)) continue;
+      if (isElementHidden(el)) continue;
+      return el;
+    }
+  }
+
+  return null;
+}
+
+export function isCtrlLetterShortcut(event, letter, code) {
+  if (
+    !event ||
+    !event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.isComposing ||
+    event.keyCode === 229
+  ) {
+    return false;
+  }
+  if (typeof event.getModifierState === 'function' && event.getModifierState('AltGraph')) {
+    return false;
+  }
+  const key = typeof event.key === 'string' ? event.key : '';
+  if (key.toLowerCase() === letter) return true;
+  if (/^[a-z]$/i.test(key)) return false;
+  return event.code === code;
+}
+
 export function toPageOptions(obj, doc = document) {
   const view = doc?.defaultView;
   if (typeof cloneInto === 'function' && view) {

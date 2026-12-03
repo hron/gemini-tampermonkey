@@ -211,6 +211,12 @@
       gap: 10px;
     }
 
+    .trailing-actions-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .leading-actions-wrapper button,
     .trailing-actions-wrapper button {
       height: 36px;
@@ -467,6 +473,7 @@
     <span>scrollTop: <strong id="hud-scroll">0</strong>/<span id="hud-max">0</span></span>
     <span>skipOpacity: <strong id="hud-opacity">n/a</strong></span>
     <span>sidebar: <strong id="hud-sidebar">open</strong></span>
+    <span>dictation: <strong id="hud-dictation">off</strong></span>
     <span>lastKey: <strong id="hud-key">none</strong></span>
     <button type="button" id="open-search" tabindex="-1">Search (Ctrl+K)</button>
     <button type="button" id="toggle-theme" tabindex="-1">Toggle Theme</button>
@@ -540,6 +547,21 @@
                 </div>
                 <div class="trailing-actions-wrapper">
                   <button type="button" data-test-id="bard-mode-menu-button">Auto</button>
+                  <div class="mic-button-container persistent-mic">
+                    <speech-dictation-mic-button class="speech-dictation-mic-button">
+                      <div data-node-type="speech_dictation_mic_button" class="gem-mic-button-wrapper lm-enabled">
+                        <gem-icon-button class="mat-mdc-tooltip-trigger speech_dictation_mic_button">
+                          <button
+                            type="button"
+                            id="dictation-mic-button"
+                            aria-label="Dictate (^⇧D)"
+                            aria-pressed="false"
+                            aria-disabled="false"
+                          >Mic</button>
+                        </gem-icon-button>
+                      </div>
+                    </speech-dictation-mic-button>
+                  </div>
                   <button type="button" aria-label="Send message">Send</button>
                 </div>
               </div>
@@ -811,6 +833,7 @@
     const hudMax = document.getElementById('hud-max');
     const hudOpacity = document.getElementById('hud-opacity');
     const hudSidebar = document.getElementById('hud-sidebar');
+    const hudDictation = document.getElementById('hud-dictation');
     const hudKey = document.getElementById('hud-key');
 
     const sidenavEl = document.getElementById('harness-sidenav');
@@ -824,6 +847,15 @@
       sidebarToggleBtn.setAttribute('aria-expanded', String(isOpen));
       window.__sidebarToggleCount += 1;
       hudSidebar.textContent = isOpen ? 'open' : 'collapsed';
+    });
+
+    const dictationMicBtn = document.getElementById('dictation-mic-button');
+    window.__dictationToggleCount = 0;
+    dictationMicBtn.addEventListener('click', () => {
+      const nextPressed = dictationMicBtn.getAttribute('aria-pressed') !== 'true';
+      dictationMicBtn.setAttribute('aria-pressed', String(nextPressed));
+      window.__dictationToggleCount += 1;
+      hudDictation.textContent = nextPressed ? 'listening' : 'off';
     });
 
     function describeElement(el) {

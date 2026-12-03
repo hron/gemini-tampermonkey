@@ -4,6 +4,12 @@ A modular Tampermonkey userscript that adds missing keyboard navigation and shor
 
 ## Features
 
+### Start / toggle dictation with `Ctrl+M`
+Start (or stop) Gemini's voice dictation from anywhere in the chat:
+
+- Press **`Ctrl+M`** (including while typing in the prompt input or on non-Latin keyboard layouts) to trigger Gemini's microphone dictation button without stealing focus.
+- Overlays and modal dialogs (such as the `Ctrl+K` Search Chats dialog), extra modifier combos like **`Ctrl+Shift+M`**, and held key repeat are handled cleanly so dictation won't flap or trigger behind modals.
+
 ### Toggle sidebar with `Ctrl+B`
 Collapse or expand Gemini's left navigation sidebar from anywhere in the chat:
 
