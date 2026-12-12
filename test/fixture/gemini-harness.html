@@ -1039,11 +1039,27 @@
       input.focus();
     }
 
+    window.__newChatCount = 0;
+    window.__lastNewChatKeyEvent = null;
+    window.__shortcutsHelpCount = 0;
+
     document.getElementById('open-search').addEventListener('click', openSearchDialog);
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
+        e.preventDefault();
+        window.__newChatCount += 1;
+        window.__lastNewChatKeyEvent = {
+          key: e.key,
+          code: e.code,
+          keyCode: e.keyCode,
+          which: e.which,
+        };
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openSearchDialog();
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key === '/') {
+        e.preventDefault();
+        window.__shortcutsHelpCount += 1;
       } else if (e.key === 'Escape' && searchPortalEl) {
         e.preventDefault();
         closeSearchDialog();

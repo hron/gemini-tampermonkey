@@ -4,6 +4,12 @@ A modular Tampermonkey userscript that adds missing keyboard navigation and shor
 
 ## Features
 
+### Non-Latin keyboard layout support for Gemini shortcuts
+Use Gemini's native `Ctrl` / `Cmd` keyboard shortcuts (such as **`Ctrl+Shift+O`** for New Chat, **`Ctrl+K`** for Search Chats, **`Ctrl+Shift+S`**, **`Ctrl+Shift+D`**, **`Ctrl+Shift+C`**, **`Ctrl+/`**, etc.) without switching out of Russian or other non-Latin keyboard layouts:
+
+- Automatically normalizes modified non-Latin `keydown` events (and Russian `Slash` `.`/`,`) using physical `event.code` and re-dispatches a Latin `KeyboardEvent` to Gemini.
+- Only cancels the original event when Gemini handles the normalized shortcut, so native browser shortcuts (`Ctrl+C`, `Ctrl+V`, `Ctrl+A`, `Ctrl+Z`, `Ctrl+F`, etc.) and alternate Latin layouts (Dvorak, AZERTY, QWERTZ) keep working untouched.
+
 ### Start / toggle dictation with `Ctrl+M`
 Start (or stop) Gemini's voice dictation from anywhere in the chat:
 

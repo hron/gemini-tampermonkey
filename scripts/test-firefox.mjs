@@ -1005,6 +1005,136 @@ async function verifyScenario(context, url, label) {
   await pressCtrl('m', 150);
   assert.equal((await getDictationState()).pressed, 'false', `${label}: Ctrl+M stops dictation cleanly`);
 
+  // --- Non-Latin (Russian layout) Native Shortcuts E2E ---
+  const ruResults = await evalJson(`(() => {
+    const editor = document.querySelector('.ql-editor[contenteditable="true"]');
+    editor.focus();
+    window.__newChatCount = 0;
+    window.__lastNewChatKeyEvent = null;
+    window.__shortcutsHelpCount = 0;
+    const initialSidebarCount = window.__sidebarToggleCount || 0;
+    const initialDictationCount = window.__dictationToggleCount || 0;
+
+    // 1. Russian Ctrl+Shift+O ('Щ' / KeyO) triggers native New Chat and cancels original event
+    const ruNewChatEv = new KeyboardEvent('keydown', {
+      key: 'Щ',
+      code: 'KeyO',
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    editor.dispatchEvent(ruNewChatEv);
+
+    // 2. Russian Ctrl+K ('л' / KeyK) opens Search Chats dialog and cancels original event
+    const ruSearchOpenEv = new KeyboardEvent('keydown', {
+      key: 'л',
+      code: 'KeyK',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    editor.dispatchEvent(ruSearchOpenEv);
+    const searchOpened = Boolean(document.querySelector('[role="dialog"][aria-label="Search chats"]'));
+
+    // Close Search Chats dialog with Russian Ctrl+K again
+    const ruSearchCloseEv = new KeyboardEvent('keydown', {
+      key: 'л',
+      code: 'KeyK',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    (document.activeElement || editor).dispatchEvent(ruSearchCloseEv);
+    const searchClosed = !document.querySelector('[role="dialog"][aria-label="Search chats"]');
+
+    // 3. Russian Ctrl+/ ('.' / Slash) triggers native Shortcuts Help
+    editor.focus();
+    const ruHelpEv = new KeyboardEvent('keydown', {
+      key: '.',
+      code: 'Slash',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    editor.dispatchEvent(ruHelpEv);
+
+    // 4. Russian unhandled Ctrl+C ('с' / KeyC) leaves original event unprevented for native copy
+    const ruCopyEv = new KeyboardEvent('keydown', {
+      key: 'с',
+      code: 'KeyC',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    editor.dispatchEvent(ruCopyEv);
+
+    // 5. Russian Ctrl+B ('и' / KeyB) and Ctrl+M ('ь' / KeyM) toggle exactly once each
+    const ruSidebarEv = new KeyboardEvent('keydown', {
+      key: 'и',
+      code: 'KeyB',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    editor.dispatchEvent(ruSidebarEv);
+    const ruDictationEv = new KeyboardEvent('keydown', {
+      key: 'ь',
+      code: 'KeyM',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    editor.dispatchEvent(ruDictationEv);
+
+    // Restore sidebar and dictation states
+    document.getElementById('sidebar-toggle')?.click();
+    document.getElementById('dictation-mic-button')?.click();
+
+    return {
+      newChatCount: window.__newChatCount,
+      lastNewChatKeyEvent: window.__lastNewChatKeyEvent,
+      ruNewChatPrevented: ruNewChatEv.defaultPrevented,
+      searchOpened,
+      searchClosed,
+      ruSearchOpenPrevented: ruSearchOpenEv.defaultPrevented,
+      ruSearchClosePrevented: ruSearchCloseEv.defaultPrevented,
+      shortcutsHelpCount: window.__shortcutsHelpCount,
+      ruHelpPrevented: ruHelpEv.defaultPrevented,
+      ruCopyPrevented: ruCopyEv.defaultPrevented,
+      sidebarDelta: (window.__sidebarToggleCount || 0) - initialSidebarCount - 1,
+      dictationDelta: (window.__dictationToggleCount || 0) - initialDictationCount - 1,
+      ruSidebarPrevented: ruSidebarEv.defaultPrevented,
+      ruDictationPrevented: ruDictationEv.defaultPrevented,
+    };
+  })()`);
+
+  assert.equal(ruResults.newChatCount, 1, `${label}: Russian Ctrl+Shift+O triggers New Chat once`);
+  assert.deepEqual(
+    ruResults.lastNewChatKeyEvent,
+    { key: 'O', code: 'KeyO', keyCode: 79, which: 79 },
+    `${label}: normalized Ctrl+Shift+O carries Latin key, code, keyCode, and which`,
+  );
+  assert.equal(ruResults.ruNewChatPrevented, true, `${label}: Russian Ctrl+Shift+O prevents browser default`);
+  assert.equal(ruResults.searchOpened, true, `${label}: Russian Ctrl+K opens Search Chats dialog`);
+  assert.equal(ruResults.searchClosed, true, `${label}: Russian Ctrl+K closes Search Chats dialog`);
+  assert.equal(ruResults.ruSearchOpenPrevented, true, `${label}: Russian Ctrl+K prevents browser default`);
+  assert.equal(ruResults.ruSearchClosePrevented, true, `${label}: Russian Ctrl+K close prevents browser default`);
+  assert.equal(ruResults.shortcutsHelpCount, 1, `${label}: Russian Ctrl+/ triggers Shortcuts Help`);
+  assert.equal(ruResults.ruHelpPrevented, true, `${label}: Russian Ctrl+/ prevents browser default`);
+  assert.equal(ruResults.ruCopyPrevented, false, `${label}: Russian Ctrl+C does not prevent native browser copy`);
+  assert.equal(ruResults.sidebarDelta, 1, `${label}: Russian Ctrl+B toggles sidebar exactly once`);
+  assert.equal(ruResults.dictationDelta, 1, `${label}: Russian Ctrl+M toggles dictation exactly once`);
+  assert.equal(ruResults.ruSidebarPrevented, true, `${label}: Russian Ctrl+B prevents default`);
+  assert.equal(ruResults.ruDictationPrevented, true, `${label}: Russian Ctrl+M prevents default`);
+
   // --- Real Vimium Extension Inline Citation Chips E2E ---
   const getCitationState = () =>
     evalJson(`(() => {

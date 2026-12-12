@@ -1,5 +1,6 @@
 import { createCitationChipsFeature } from './features/citation-chips.js';
 import { createDictationFeature } from './features/dictation.js';
+import { createLayoutShortcutsFeature } from './features/layout-shortcuts.js';
 import { createPageScrollFeature } from './features/page-scroll.js';
 import { createSearchDialogFeature } from './features/search-dialog.js';
 import { createSidebarToggleFeature } from './features/sidebar-toggle.js';
@@ -13,6 +14,7 @@ export function bootstrapGeminiShortcuts(doc = document) {
     createSidebarToggleFeature({ doc }),
     createDictationFeature({ doc }),
     createCitationChipsFeature({ doc }),
+    createLayoutShortcutsFeature({ doc }),
   ];
 
   for (const feature of features) {

@@ -19,6 +19,7 @@ const SOURCE_FILES = [
   'src/features/sidebar-toggle.js',
   'src/features/dictation.js',
   'src/features/citation-chips.js',
+  'src/features/layout-shortcuts.js',
   'src/main.js',
 ];
 
